@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Escuchar Sonora UC3M · Emisión en directo</title>
+
+  <style>
+    :root{
+      --sonora-red:#be1622;
+      --sonora-red-dark:#8c1019;
+      --bg-deep:#050307;
+      --card-bg:rgba(0,0,0,0.55);
+      --border:rgba(255,255,255,0.18);
+      --text:#ffffff;
+      --soft:#d0d0d0;
+      --muted:#aaaaaa;
+    }
+
+    *{margin:0;padding:0;box-sizing:border-box;}
+
+    body{
+      min-height:100vh;
+      font-family:"Helvetica Now Display","Helvetica Neue",Helvetica,
+        system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(190,22,34,0.95) 0%, #3b050a 40%, var(--bg-deep) 100%);
+      color:var(--text);
+      display:flex;
+      justify-content:center;
+      align-items:center;
+    }
+
+    .page{
+      width:100%;
+      max-width:520px;
+      padding:24px 16px 32px;
+      text-align:center;
+    }
+
+    /* LOGO */
+    .logo{
+      width:70%;
+      max-width:320px;
+      margin:0 auto 10px;
+      display:block;
+      filter:drop-shadow(0 12px 24px rgba(0,0,0,0.7));
+    }
+
+    .tagline{
+      font-size:0.9rem;
+      opacity:0.9;
+      margin-bottom:22px;
+    }
+
+    /* CARD REPRODUCTOR */
+    .card{
+      background:var(--card-bg);
+      border-radius:22px;
+      border:1px solid var(--border);
+      padding:18px 18px 16px;
+      backdrop-filter:blur(22px);
+      box-shadow:0 18px 48px rgba(0,0,0,0.75);
+      margin-bottom:18px;
+    }
+
+    .card-title{
+      font-size:0.78rem;
+      text-transform:uppercase;
+      letter-spacing:0.2em;
+      margin-bottom:10px;
+      opacity:0.9;
+    }
+
+    .play-button{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:72px;
+      height:72px;
+      border-radius:999px;
+      border:none;
+      background:#ffffff;
+      color:var(--sonora-red-dark);
+      cursor:pointer;
+      box-shadow:0 12px 32px rgba(0,0,0,0.7);
+      margin-bottom:10px;
+      transition:transform 0.15s ease, box-shadow 0.15s ease, background 0.15s;
+    }
+
+    .play-button span{
+      font-size:1.4rem;
+      margin-left:4px;
+    }
+
+    .play-button.playing{
+      background:var(--sonora-red);
+      color:#ffffff;
+      box-shadow:0 16px 36px rgba(0,0,0,0.9);
+      transform:translateY(-1px);
+    }
+
+    .status-text{
+      font-size:0.86rem;
+      color:var(--soft);
+      margin-bottom:4px;
+    }
+
+    .mini-note{
+      font-size:0.75rem;
+      color:var(--muted);
+    }
+
+    /* CARD PROGRAMA AHORA / SIGUIENTE */
+    .info-card{
+      background:rgba(0,0,0,0.65);
+      border-radius:18px;
+      border:1px solid var(--border);
+      padding:14px 16px 16px;
+      text-align:left;
+    }
+
+    .info-row-label{
+      font-size:0.74rem;
+      text-transform:uppercase;
+      letter-spacing:0.18em;
+      color:var(--muted);
+      margin-bottom:2px;
+    }
+
+    .info-row-main{
+      font-size:0.92rem;
+      font-weight:600;
+      margin-bottom:8px;
+    }
+
+    .info-row-time{
+      font-size:0.82rem;
+      color:var(--soft);
+      margin-bottom:10px;
+    }
+
+    .dot-live{
+      display:inline-block;
+      width:8px;
+      height:8px;
+      border-radius:999px;
+      background:#00ff7b;
+      box-shadow:0 0 0 4px rgba(0,255,123,0.3);
+      margin-right:6px;
+    }
+
+    @media (min-width:900px){
+      .page{padding-top:32px;}
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <!-- Logo Sonora -->
+  <img src="sonora_2.1_blanco.png" alt="Sonora UC3M" class="logo">
+  <div class="tagline">Emisión en directo · Sonora UC3M</div>
+
+  <!-- Reproductor -->
+  <div class="card">
+    <div class="card-title">Radio en directo</div>
+
+    <button class="play-button" id="play-btn" type="button">
+      <span>▶︎</span>
+    </button>
+
+    <div class="status-text" id="status-text">
+      Pulsa para escuchar la emisión en directo.
+    </div>
+    <div class="mini-note">
+      Si no se oye, revisa el volumen o el bloqueo de reproducción automática del navegador.
+    </div>
+
+    <!-- Audio oculto, controlado por nuestro botón -->
+    <audio id="audio" preload="none">
+      <source src="https://radio.radiobot.org/listen/sonora/radio.mp3" type="audio/mpeg">
+      Tu navegador no soporta audio HTML5.
+    </audio>
+  </div>
+
+  <!-- Info de programación: ahora / siguiente -->
+  <div class="info-card">
+    <div>
+      <div class="info-row-label">Ahora mismo</div>
+      <div class="info-row-main" id="now-title">
+        No hay ningún programa en directo.
+      </div>
+      <div class="info-row-time" id="now-time">
+        &nbsp;
+      </div>
+    </div>
+
+    <div>
+      <div class="info-row-label">Siguiente</div>
+      <div class="info-row-main" id="next-title">
+        No hay más programas programados.
+      </div>
+      <div class="info-row-time" id="next-time">
+        &nbsp;
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== REPRODUCTOR =====
+  const audio    = document.getElementById('audio');
+  const playBtn  = document.getElementById('play-btn');
+  const statusEl = document.getElementById('status-text');
+
+  let isPlaying = false;
+
+  playBtn.addEventListener('click', async () => {
+    try{
+      if(!isPlaying){
+        await audio.play();
+        isPlaying = true;
+        playBtn.classList.add('playing');
+        playBtn.querySelector('span').textContent = '⏸';
+        statusEl.textContent = 'Escuchando Sonora UC3M en directo.';
+      }else{
+        audio.pause();
+        isPlaying = false;
+        playBtn.classList.remove('playing');
+        playBtn.querySelector('span').textContent = '▶︎';
+        statusEl.textContent = 'Pausa. Pulsa para reanudar la emisión.';
+      }
+    }catch(e){
+      console.error(e);
+      statusEl.textContent = 'No se pudo iniciar la reproducción. Revisa los permisos del navegador.';
+    }
+  });
+
+  audio.addEventListener('ended', () => {
+    isPlaying = false;
+    playBtn.classList.remove('playing');
+    playBtn.querySelector('span').textContent = '▶︎';
+    statusEl.textContent = 'La emisión ha finalizado. Pulsa para volver a escuchar si hay señal.';
+  });
+
+  // ===== PROGRAMACIÓN AHORA / SIGUIENTE (desde Google Sheets) =====
+  const SHEET_ID   = "1g9f3Ue9GtdaTbpxp3DCXncrNPhjnHPk0m9QTXdfSAxM";
+  const LIVE_SHEET = "Directo";
+
+  function gvizUrl(sheet){
+    return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheet)}`;
+  }
+
+  async function fetchSheet(sheet){
+    const res  = await fetch(gvizUrl(sheet));
+    const text = await res.text();
+    const json = JSON.parse(text.substr(47).slice(0,-2));
+    const rows = json.table.rows || [];
+    return rows.map(r => (r.c || []).map(c => c && c.v ? String(c.v) : ""));
+  }
+
+  function parseTimeRange(raw){
+    if(!raw) return null;
+    const matches = raw.match(/(\d{1,2}):(\d{2})/g);
+    if(!matches || !matches.length) return null;
+
+    const [startStr, endStr] = matches;
+    const [sh, sm] = startStr.split(":").map(Number);
+    let eh, em;
+    if(endStr){
+      [eh, em] = endStr.split(":").map(Number);
+    }else{
+      const total = sh*60+sm+60;
+      eh = Math.floor(total/60);
+      em = total%60;
+    }
+    return {
+      startMinutes: sh*60+sm,
+      endMinutes: eh*60+em,
+      startLabel: startStr,
+      endLabel: endStr || ""
+    };
+  }
+
+  const dayMap = {
+    "domingo":0,"lunes":1,"martes":2,"miercoles":3,"miércoles":3,
+    "jueves":4,"viernes":5,"sabado":6,"sábado":6
+  };
+  const WEEK_MIN = 7*24*60;
+
+  async function loadSchedule(){
+    const nowTitle = document.getElementById('now-title');
+    const nowTime  = document.getElementById('now-time');
+    const nextTitle= document.getElementById('next-title');
+    const nextTime = document.getElementById('next-time');
+
+    try{
+      const rows = await fetchSheet(LIVE_SHEET);
+      if(!rows.length){
+        nowTitle.textContent  = "No hay ningún programa en directo.";
+        nowTime.textContent   = "";
+        nextTitle.textContent = "No hay programación cargada.";
+        nextTime.textContent  = "";
+        return;
+      }
+
+      const slots = [];
+
+      rows.slice(1).forEach(cols => {
+        const [diaRaw, horaRaw, programa] = cols;
+        if(!diaRaw || !horaRaw || !programa) return;
+
+        const diaFull = diaRaw.trim();
+        const dayBase = diaFull.toLowerCase().split(" ")[0];
+        const dayIndex= dayMap[dayBase];
+        if(dayIndex === undefined) return;
+
+        const t = parseTimeRange(horaRaw.trim());
+        if(!t) return;
+
+        slots.push({
+          dia: diaFull,
+          dayBase,
+          dayIndex,
+          horaTexto: horaRaw.trim(),
+          programa: programa.trim(),
+          startMinutes: t.startMinutes,
+          endMinutes: t.endMinutes,
+          weekStartMinutes: dayIndex*24*60 + t.startMinutes
+        });
+      });
+
+      if(!slots.length){
+        nowTitle.textContent  = "No hay ningún programa en directo.";
+        nowTime.textContent   = "";
+        nextTitle.textContent = "No hay programación cargada.";
+        nextTime.textContent  = "";
+        return;
+      }
+
+      const now = new Date();
+      const nowMinutes = now.getHours()*60 + now.getMinutes();
+      const weekday    = now.getDay();
+      const weekdayNames = [
+        "domingo","lunes","martes","miercoles","jueves","viernes","sabado"
+      ];
+      const todayBase = weekdayNames[weekday];
+      const nowWeekMin = weekday*24*60 + nowMinutes;
+
+      let todaysSlots = slots.filter(s => s.dayBase === todayBase);
+
+      let nowSlot = null;
+      let nextSlot = null;
+
+      if(todaysSlots.length){
+        for(const s of todaysSlots){
+          if(nowMinutes >= s.startMinutes && nowMinutes < s.endMinutes){
+            nowSlot = s;
+          }else if(nowMinutes < s.startMinutes){
+            if(!nextSlot || s.startMinutes < nextSlot.startMinutes){
+              nextSlot = s;
+            }
+          }
+        }
+      }
+
+      // AHORA
+      if(nowSlot){
+        nowTitle.innerHTML = `<span class="dot-live"></span>${nowSlot.programa}`;
+        nowTime.textContent = `${nowSlot.horaTexto} · ${nowSlot.dia.toUpperCase()}`;
+      }else{
+        nowTitle.textContent = "No hay ningún programa en directo.";
+        nowTime.textContent  = "";
+      }
+
+      // función para buscar siguiente en toda la semana
+      function findNextAcrossWeek(allSlots, nowWeek){
+        if(!allSlots.length) return null;
+        let best = null;
+        let bestDelta = WEEK_MIN+1;
+        for(const s of allSlots){
+          let delta = s.weekStartMinutes - nowWeek;
+          if(delta <= 0) delta += WEEK_MIN;
+          if(delta < bestDelta){
+            bestDelta = delta;
+            best = s;
+          }
+        }
+        return best;
+      }
+
+      // SIGUIENTE
+      if(!nextSlot){
+        const future = findNextAcrossWeek(slots, nowWeekMin);
+        if(future){
+          nextTitle.textContent = future.programa;
+          nextTime.textContent  = `${future.horaTexto} · ${future.dia.toUpperCase()}`;
+        }else{
+          nextTitle.textContent = "No hay más programas programados.";
+          nextTime.textContent  = "";
+        }
+      }else{
+        nextTitle.textContent = nextSlot.programa;
+        nextTime.textContent  = `${nextSlot.horaTexto} · ${nextSlot.dia.toUpperCase()}`;
+      }
+
+    }catch(e){
+      console.error(e);
+      nowTitle.textContent  = "No se ha podido cargar la programación.";
+      nowTime.textContent   = "";
+      nextTitle.textContent = "";
+      nextTime.textContent  = "";
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadSchedule();
+    setInterval(loadSchedule, 20000); // refresco cada 20 segundos
+  });
+</script>
+</body>
+</html>
